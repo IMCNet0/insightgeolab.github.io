@@ -1,5 +1,3 @@
-# insightgeolab.github.io
-WebGIS de camadas operacionais
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
