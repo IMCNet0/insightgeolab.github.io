@@ -5393,12 +5393,12 @@ proj4.defs('EPSG:31983','+proj=utm +zone=23 +south +ellps=GRS80 +towgs84=0,0,0,0
 // Paletas por tipo de policiamento, conforme o "Mapa da estrutura da PM 2026".
 const GROUPS = {
   //ter:  {nome:'Policiamento Territorial', cor:'#004578', pal:['#2f3f9e','#4a5bc4','#6c7fd6','#8e9be0','#b3bce9','#5466b8','#3b55d9','#7f8fc9','#a6b4f0','#4f6fe0','#2b48b0','#9aa7e6']},
-  ter:  {nome:'Policiamento Territorial', 	cor:'#004578', pal:['#004578']},
-  amb:  {nome:'Policiamento Ambiental',   	cor:'#007802', pal:['#2e8b57']},
-  rv:   {nome:'Policiamento Rodoviário',  	cor:'#986600', pal:['#986600']},
-  cb:   {nome:'Corpo de Bombeiros',       	cor:'#780800', pal:['#d8606e']},
-  tran: {nome:'Policiamento de Trânsito', 	cor:'#969200', pal:['#e8a448']},
-  ref:  {nome:'Base municipal (IBGE)', 		cor:'#666666', pal:['#666666']},
+  ter:  {nome:'Policiamento Territorial', 	cor:'#004578', ter: lbl:'#24317f', pal:['#004578']},
+  amb:  {nome:'Policiamento Ambiental',   	cor:'#007802', amb: lbl:'#1d6b40', pal:['#2e8b57']},
+  rv:   {nome:'Policiamento Rodoviário',  	cor:'#986600', rv: lbl:'#8a6410', pal:['#986600']},
+  cb:   {nome:'Corpo de Bombeiros',       	cor:'#780800', cb:  lbl:'#a3283f', pal:['#d8606e']},
+  tran: {nome:'Policiamento de Trânsito', 	cor:'#969200', tran: lbl:'#a85400', pal:['#e8a448']},
+  ref:  {nome:'Base municipal (IBGE)', 		cor:'#666666', ref: lbl:'#4d4d4d', pal:['#666666']},
 };
 // file: nome do shapefile de origem; colorBy: campo que define o tom (unidade-mãe)
 const LVL = {
@@ -5569,7 +5569,7 @@ function buildLayer(id){
   if(def.labelField){
     L_.data.features.filter(f=>passesFilter(id,f)).forEach(f=>{
       try{const c=turf.centerOfMass(f).geometry.coordinates;let p=c;if(!turf.booleanPointInPolygon(c,f))p=turf.pointOnFeature(f).geometry.coordinates;
-        L.marker([p[1],p[0]],{pane:'labels',interactive:false,icon:L.divIcon({className:'lbl-wrap',html:`<div class="unit-label l-${def.lvl}" data-pr="${({cmd:0,btl:1,cia:2,pel:3})[def.lvl]+(id==='munic'?4:0)}">${esc(f.properties[def.labelField])}</div>`,iconSize:[0,0],iconAnchor:[0,0]})}).addTo(L_.labels);}catch(e){}
+        L.marker([p[1],p[0]],{pane:'labels',interactive:false,icon:L.divIcon({className:'lbl-wrap',html:`<div class="unit-label l-${def.lvl}" style="color:${GROUPS[def.g].lbl}" data-pr="${({cmd:0,btl:1,cia:2,pel:3})[def.lvl]+(id==='munic'?4:0)}">${esc(f.properties[def.labelField])}</div>`,iconSize:[0,0],iconAnchor:[0,0]})}).addTo(L_.labels);}catch(e){}
     });
   }
   refreshVisibility(id);
