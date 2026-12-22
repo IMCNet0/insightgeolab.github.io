@@ -6120,7 +6120,8 @@ function renderRight(p){
     let tree='';
     if(S.layerOrder==='alfa'){tree=defs.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(item).join('');}
     else{const groups=[...new Set(defs.map(d=>d.grupo))];tree=groups.map(g=>`<details class="layer-group" open><summary>${esc(g)}</summary>${defs.filter(d=>d.grupo===g).map(item).join('')}</details>`).join('');}
-    const my=S.myLayers.map((m,i)=>`<div class="layer-item"><input type="checkbox" data-my="${i}" ${map.hasLayer(m.layer)?'checked':''}><span class="swatch" style="border-color:${m.style?m.style.color:'#e65100'}"></span><span class="lname">${esc(m.nome)}</span>${m.data?`<button class="mini" data-mysym="${i}" title="Simbologia">🎨</button><button class="mini" data-myx="${i}" title="Baixar GeoJSON">⤓</button>`:''}<button class="mini" data-myrm="${i}" title="Remover">×</button></div>`).join('');
+        const my=S.myLayers.map((m,i)=>`<div class="layer-item"><input type="checkbox" data-my="${i}" ${map.hasLayer(m.layer)?'checked':''}><span class="swatch" style="border-color:${m.style?m.style.color:'#e65100'}"></span><span class="lname">${esc(m.nome)}${m.filter?' <span class="muted">· filtrada</span>':''}</span>${m.data?`<button class="mini" data-myflt="${i}" title="Filtros">⛃</button><button class="mini" data-mysym="${i}" title="Simbologia">🎨</button><button class="mini" data-myx="${i}" title="Baixar GeoJSON">⤓</button>`:''}<button class="mini" data-myrm="${i}" title="Remover">×</button></div>`).join('');
+
     let nd=0;S.drawn.eachLayer(()=>nd++);
     const active=Object.entries(S.layers).filter(([id,L_])=>L_.on).map(([id,L_])=>`<div style="margin:4px 0"><span>${esc(L_.def.nome)}</span><input type="range" min="0" max="1" step="0.05" value="${L_.opacity}" data-op="${id}"></div>`).join('');
     body.innerHTML=`<div class="row"><input type="text" id="lyr-search" placeholder="Buscar camada" value="${esc(S.layerSearch)}" style="flex:1"><select id="lyr-order"><option value="padrao">Ordem padrão</option><option value="alfa">Ordem alfabética</option></select></div>
@@ -6138,6 +6139,7 @@ function renderRight(p){
     body.querySelectorAll('[data-op]').forEach(r=>r.oninput=()=>{S.layers[r.dataset.op].opacity=+r.value;buildLayer(r.dataset.op);updateHash();});
     body.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>layerInfo(b.dataset.info));
     body.querySelectorAll('[data-flt]').forEach(b=>b.onclick=()=>filterDialog(b.dataset.flt));
+    body.querySelectorAll('[data-myflt]').forEach(b=>b.onclick=()=>filterMyDialog(S.myLayers[+b.dataset.myflt]));
     body.querySelectorAll('[data-my]').forEach(c=>c.onchange=()=>{const m=S.myLayers[+c.dataset.my];c.checked?m.layer.addTo(map):map.removeLayer(m.layer);});
     body.querySelectorAll('[data-mysym]').forEach(b=>b.onclick=()=>symbologyDialog(S.myLayers[+b.dataset.mysym]));
     body.querySelectorAll('[data-myx]').forEach(b=>b.onclick=()=>{const m=S.myLayers[+b.dataset.myx];exportFC(m.data,'geojson',m.nome.replace(/\W+/g,'_'));});
@@ -6253,6 +6255,53 @@ function importDialog(nome,fc){
       const feats=filtradas().map(x=>({type:'Feature',geometry:x.geometry,properties:Object.fromEntries(Object.entries(x.properties).filter(([k])=>manter.has(k)))}));
       closeModal();addMyLayer(nome,turf.featureCollection(feats));
     };
+    contar();
+  }
+  render();
+}
+// ---------------------------------------------------------------- Filtro em Minhas camadas
+// m.todas guarda todas as feições importadas; m.data fica só com as que atendem ao filtro (mapa, consultas, legenda e download).
+function filterMyDialog(m){
+  const todas=m.todas||m.data.features,total=todas.length;
+  const campos=[...new Set(todas.flatMap(x=>Object.keys(x.properties||{})))];
+  if(!campos.length){toast('Esta camada não tem atributos para filtrar.');return;}
+  const nova=()=>({field:campos[0],op:'eq',v:'',v2:''}),cache={};
+  const f=m.filter?JSON.parse(JSON.stringify(m.filter)):{mode:'all',conds:[nova()]};
+  const ops=[['eq','igual a'],['ne','diferente de'],['gt','maior que'],['ge','maior ou igual a'],['lt','menor que'],['le','menor ou igual a'],['between','entre'],['nulo','é nulo']];
+  const valores=k=>cache[k]||(cache[k]=[...new Set(todas.map(x=>(x.properties||{})[k]).filter(v=>v!=null&&v!=='').map(v=>typeof v==='object'?JSON.stringify(v):String(v)))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true})));
+  // mesma comparação da importação: vírgula decimal vira número; texto sem acento e sem diferenciar maiúsculas
+  const val=v=>typeof v==='string'?(/^-?[\d.]*\d,\d+$/.test(v.trim())?+v.trim().replace(/\./g,'').replace(',','.'):norm(v.trim())):v;
+  const atende=(p,c)=>{
+    const a=val(p[c.field]);
+    if((c.op==='eq'||c.op==='ne')&&c.v.includes('*'))return a!=null&&wildcardRe(norm(c.v.trim())).test(String(a))===(c.op==='eq');
+    return testCond({x:a},{field:'x',op:c.op,v:val(c.v),v2:val(c.v2)});
+  };
+  const validas=()=>f.conds.filter(c=>c.op==='nulo'||(c.v.trim()!==''&&(c.op!=='between'||c.v2.trim()!=='')));
+  const filtradas=()=>{
+    const cs=validas();if(!cs.length)return todas;
+    return todas.filter(x=>{const p=x.properties||{};return f.mode==='all'?cs.every(c=>atende(p,c)):cs.some(c=>atende(p,c))===(f.mode==='any');});
+  };
+  const contar=()=>{$('#mf-count').textContent=`${fmtNum(filtradas().length)} de ${fmtNum(total)} feições serão exibidas.`;};
+  const aplicar=()=>{
+    const cs=validas(),feats=filtradas();
+    m.todas=todas;m.filter=cs.length?{mode:f.mode,conds:cs}:null;m.data=turf.featureCollection(feats);
+    buildMyLayer(m);if(!map.hasLayer(m.layer))m.layer.addTo(map);
+    const b=m.layer.getBounds();if(b.isValid())map.fitBounds(b,{maxZoom:15});
+    closeModal();renderRight('layers');toast(`${m.nome}: ${fmtNum(feats.length)} de ${fmtNum(total)} feições exibidas.`);
+  };
+  function render(){
+    openModal('Filtros · '+m.nome,`<div class="row">Mostrar feições que atendem a <select id="mf-mode"><option value="all">todas</option><option value="any">alguma</option><option value="none">nenhuma</option></select> das condições:</div>
+    <div>${f.conds.map((c,i)=>`<div class="filter-cond" data-mc="${i}"><select data-k="field" style="max-width:220px">${campos.map(x=>`<option value="${esc(x)}" ${x===c.field?'selected':''}>${esc(x)}</option>`).join('')}</select><select data-k="op" style="max-width:150px">${ops.map(o=>`<option value="${o[0]}" ${o[0]===c.op?'selected':''}>${o[1]}</option>`).join('')}</select>${c.op==='nulo'?'':`<input data-k="v" value="${esc(c.v)}" list="mf-vals-${i}" placeholder="valor" style="max-width:220px"><datalist id="mf-vals-${i}">${valores(c.field).slice(0,1000).map(v=>`<option value="${esc(v.slice(0,200))}">`).join('')}</datalist>`}${c.op==='between'?`<input data-k="v2" value="${esc(c.v2)}" placeholder="até">`:''}<button class="mini" data-mcrm="${i}" title="Remover condição">×</button></div>`).join('')}</div>
+    <div class="row"><button class="btn" id="mf-add">+ Condição</button></div>
+    <div class="muted">Use <code>*</code> para qualquer sequência. Ex.: <code>Jardim*</code>.</div>
+    <div class="row"><button class="btn primary" id="mf-ok">Aplicar</button><button class="btn" id="mf-clear">Limpar filtro</button><span id="mf-count" class="muted"></span></div>`);
+    const mb=$('#modal-body');
+    $('#mf-mode').value=f.mode;$('#mf-mode').onchange=e=>{f.mode=e.target.value;contar();};
+    mb.querySelectorAll('[data-mc] [data-k]').forEach(inp=>{const c=f.conds[+inp.parentNode.dataset.mc],k=inp.dataset.k;inp[k==='v'||k==='v2'?'oninput':'onchange']=()=>{c[k]=inp.value;if(k==='field')c.v=c.v2='';if(k==='field'||k==='op')render();else contar();};});
+    mb.querySelectorAll('[data-mcrm]').forEach(b=>b.onclick=()=>{f.conds.splice(+b.dataset.mcrm,1);render();});
+    $('#mf-add').onclick=()=>{f.conds.push(nova());render();};
+    $('#mf-ok').onclick=aplicar;
+    $('#mf-clear').onclick=()=>{f.conds=[];aplicar();};
     contar();
   }
   render();
