@@ -1080,7 +1080,7 @@ body.printing .leaflet-control-scale{margin-bottom:6px!important}
   <button data-panel="print" title="Exportar / Imprimir">🖨</button>
 </div>
 <button id="btn-metadata" class="ui-card">Metadados</button>
-<a id="btn-ajuda" href="MANUAL-WEBGIS-PMESP.html" target="_blank" rel="noopener" title="Ajuda: manual de uso" aria-label="Abrir o manual de uso">?</a>
+
 <div id="rightpanel" class="panel hidden"><div class="panel-head"><span id="rightpanel-title"></span><button class="close" data-close="rightpanel">×</button></div><div id="rightpanel-body" class="panel-body"></div></div>
 
 <!-- Rodapé -->
@@ -6402,8 +6402,7 @@ function layerInfo(id){
   openModal('Saiba mais · '+d.nome,`<table class="attr">
   <tr><th>Resumo</th><td>${esc(m.resumo)}</td></tr><tr><th>Palavras-chave</th><td>${esc(m.palavras)}</td></tr><tr><th>Responsável</th><td>${esc(m.responsavel)}</td></tr><tr><th>Atualização</th><td>${esc(m.atualizacao)}</td></tr><tr><th>Sistema de referência</th><td>${esc(m.src)}</td></tr><tr><th>Faixa de escala</th><td>${esc(m.escala)} (zoom ${d.minZoom} a ${d.maxZoom})</td></tr><tr><th>Feições</th><td>${L_._data?L_._data.features.length:L_.count}</td></tr><tr><th>Arquivo de origem</th><td>${esc(m.arquivo||'—')}</td></tr><tr><th>Simplificação</th><td>${esc(m.simplificacao||'—')}</td></tr><tr><th>Campos</th><td>${esc(fields.join(', '))}</td></tr><tr><th>Origem</th><td>${L_.replaced?'Arquivo carregado pelo usuário nesta sessão':'Base embutida no sistema'}</td></tr></table>
   <h4>Download</h4><div class="row"><button class="btn" data-x="geojson">GeoJSON</button><button class="btn" data-x="kml">KML</button><button class="btn" data-x="shp">SHP (zip)</button><button class="btn" data-x="csv">CSV (atributos)</button></div>
-  <h4>Substituir dados</h4><div class="muted">Carregue o arquivo oficial desta camada (GeoJSON, KML ou SHP zipado, em WGS 84 ou SIRGAS 2000 UTM 23S). Para manter as cores por comando, inclua um campo <code>cor</code> (ex.: #1d4e89) ou <code>comando</code>. O rótulo usa o campo <code>${esc(d.labelField||'—')}</code>; se ele não existir, escolha outro abaixo após carregar.</div>
-  <div class="row"><button class="btn primary" id="li-replace">Substituir dados…</button></div>
+  <h4>Exibição</h4>
   <div class="row"><label>Campo do rótulo <select id="li-label">${['(nenhum)'].concat(fields).map(f=>`<option ${f===d.labelField?'selected':''}>${esc(f)}</option>`).join('')}</select></label></div>
   <div class="row"><label>Aparece a partir do zoom <input type="number" id="li-minz" min="0" max="20" value="${d.minZoom}" style="width:60px"></label></div>`);
   const mb=$('#modal-body');
