@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:imcnet0.github.io)",
+      "WebFetch(domain:insightgeolab.github.io)",
+      "Bash(gh api:*)",
+      "Bash(where gh:*)",
+      "WebFetch(domain:insightgeolab-github-io.imcneto.workers.dev)",
+      "Bash(curl -sI \"https://insightgeolab-github-io.imcneto.workers.dev/\")",
+      "Bash(curl -s \"https://insightgeolab-github-io.imcneto.workers.dev/\")",
+      "Bash(grep:*)"
+    ]
+  }
+}
