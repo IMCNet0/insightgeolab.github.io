@@ -5697,8 +5697,8 @@ async function initLayers(){
 }
 // desenha os níveis maiores por baixo e os menores por cima
 function sortLayers(){
-  const order=['cmd','btl','cia','pel'];
-  LAYER_DEFS.slice().sort((a,b)=>(a.id==='munic')-(b.id==='munic')||order.indexOf(a.lvl)-order.indexOf(b.lvl)).forEach(d=>{const L_=S.layers[d.id];if(L_.gj&&map.hasLayer(L_.gj))L_.gj.bringToFront();});
+  const order=['pel','cia','btl','cmd'];
+  LAYER_DEFS.slice().sort((a,b)=>(b.id==='munic')-(a.id==='munic')||order.indexOf(a.lvl)-order.indexOf(b.lvl)).forEach(d=>{const L_=S.layers[d.id];if(L_.gj&&map.hasLayer(L_.gj))L_.gj.bringToFront();});
 }
 
 // ---------------------------------------------------------------- Clique em feição / Info
