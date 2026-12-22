@@ -5550,10 +5550,73 @@ async function readGeoFile(file){
 }
 
 // ---------------------------------------------------------------- Camadas operacionais
+// ---------------------------------------------------------------- Simbologia das camadas padrão
+// L_.sim guarda só o que o usuário alterou; null = aparência padrão.
+const TRACOS={solid:null,dashed:'8 6',dotted:'2 5'};
+function simDe(id){
+  const L_=S.layers[id],def=L_.def,e=def.estilo,pal=GROUPS[def.g];
+  const traco=e.dashArray?(def.lvl==='pel'?'dotted':'dashed'):'solid';
+  const s=Object.assign({color:def.colorBy?pal.pal[0]:pal.cor,weight:e.weight,fillOpacity:e.fillOpacity,dash:traco,labelColor:pal.lbl,labelField:def.labelField,catField:'',cats:{}},L_.sim);
+  s.dashArray=s.dash===traco?e.dashArray:TRACOS[s.dash];
+  return s;
+}
+// categorias do campo escolhido: cores da paleta em ordem alfabética, com as trocas feitas pelo usuário por cima
+function simCats(id){
+  const L_=S.layers[id],s=simDe(id);
+  if(!L_.simCache||L_.simCache.campo!==s.catField){
+    const cores={};
+    [...new Set(L_.data.features.map(f=>String((f.properties||{})[s.catField])))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true})).forEach((v,i)=>cores[v]=PALETTE[i%PALETTE.length]);
+    L_.simCache={campo:s.catField,cores};
+  }
+  return Object.assign({},L_.simCache.cores,s.cats);
+}
 function styleFor(id,f){
-  const def=S.layers[id].def,p=f.properties||{},op=S.layers[id].opacity;
-  const color=p.cor||def.cor||'#1d4e89';
-  return {color,weight:def.estilo.weight||2,dashArray:def.estilo.dashArray,opacity:op,fillColor:color,fillOpacity:(def.estilo.fillOpacity==null?.08:def.estilo.fillOpacity)*op};
+  const L_=S.layers[id],p=f.properties||{},op=L_.opacity,s=simDe(id);
+  let color=L_.sim&&L_.sim.color||p.cor||s.color;
+  if(s.catField){const v=String(p[s.catField]);if(!L_.simCache||L_.simCache.campo!==s.catField)simCats(id);color=s.cats[v]||L_.simCache.cores[v]||color;}
+  return {color,weight:s.weight,dashArray:s.dashArray,opacity:op,fillColor:color,fillOpacity:s.fillOpacity*op};
+}
+// confere o que chega pelo link antes de usar
+function simDoLink(o){
+  const r={},cor=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v),num=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b;
+  if(!o||typeof o!=='object')return null;
+  ['color','labelColor'].forEach(k=>{if(cor(o[k]))r[k]=o[k];});
+  if(num(o.weight,0,15))r.weight=o.weight;
+  if(num(o.fillOpacity,0,1))r.fillOpacity=o.fillOpacity;
+  if(Object.keys(TRACOS).includes(o.dash))r.dash=o.dash;
+  ['labelField','catField'].forEach(k=>{if(typeof o[k]==='string')r[k]=o[k];});
+  if(o.cats&&typeof o.cats==='object'){r.cats={};Object.entries(o.cats).forEach(([k,v])=>{if(cor(v))r.cats[k]=v;});}
+  return Object.keys(r).length?r:null;
+}
+function layerSymbologyDialog(id){
+  const L_=S.layers[id],s=simDe(id);
+  const campos=[...new Set(L_.data.features.flatMap(f=>Object.keys(f.properties||{})))].filter(k=>k!=='cor');
+  const opt=(v,cur)=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(v||'(nenhum)')}</option>`;
+  openModal('Simbologia · '+L_.def.nome,`${L_.on&&inScale(id)?'':'<div class="muted">Esta camada não está visível agora. Ligue-a ou aproxime o mapa para ver as alterações.</div>'}
+  <div class="row"><label>Cor <input type="color" id="ls-color" value="${s.color}"></label><label>Espessura <input type="number" id="ls-w" min="0" max="15" step="0.1" value="${s.weight}" style="width:60px"></label><label>Traço <select id="ls-dash">${[['solid','contínuo'],['dashed','tracejado'],['dotted','pontilhado']].map(([v,t])=>`<option value="${v}" ${v===s.dash?'selected':''}>${t}</option>`).join('')}</select></label></div>
+  <label>Preenchimento <input type="range" id="ls-fill" min="0" max="1" step="0.01" value="${s.fillOpacity}"></label>
+  <label>Opacidade geral <input type="range" id="ls-op" min="0.1" max="1" step="0.05" value="${L_.opacity}"></label>
+  <div class="row"><label>Rótulo <select id="ls-label">${opt('',s.labelField)}${campos.map(c=>opt(c,s.labelField)).join('')}</select></label><label>Cor do rótulo <input type="color" id="ls-lcolor" value="${s.labelColor}"></label></div>
+  <div class="row"><label>Cores por categoria do campo <select id="ls-cat">${opt('',s.catField)}${campos.map(c=>opt(c,s.catField)).join('')}</select></label></div>
+  <div id="ls-cats"></div>
+  <div class="row"><button class="btn" id="ls-reset">Restaurar aparência padrão</button></div>`);
+  const mudar=(k,v)=>{L_.sim=Object.assign({},L_.sim,{[k]:v});};
+  const pintar=()=>{if(L_.gj)L_.gj.setStyle(f=>styleFor(id,f));};
+  const concluir=()=>{updateHash();if(currentRight==='layers'||currentRight==='legend')renderRight(currentRight);};
+  const cats=()=>{
+    const box=$('#ls-cats'),st=simDe(id);if(!st.catField){box.innerHTML='';return;}
+    const ent=Object.entries(simCats(id));
+    box.innerHTML=ent.length>40?'<div class="muted">Mais de 40 categorias: escolha outro campo.</div>':ent.map(([v,c],i)=>`<div class="legend-item"><input type="color" data-lcat="${i}" value="${c}"> ${esc(v)}</div>`).join('');
+    box.querySelectorAll('[data-lcat]').forEach(inp=>{inp.oninput=()=>{mudar('cats',Object.assign({},simDe(id).cats,{[ent[+inp.dataset.lcat][0]]:inp.value}));pintar();};inp.onchange=concluir;});
+  };
+  // cor, traço e preenchimento mudam na hora; rótulos são refeitos ao confirmar o valor
+  const liga=(sel,k,num)=>{const el=$(sel);el.oninput=()=>{if(num&&el.value==='')return;mudar(k,num?Math.min(+el.max,Math.max(+el.min,+el.value)):el.value);pintar();};el.onchange=concluir;};
+  liga('#ls-color','color');liga('#ls-w','weight',1);liga('#ls-dash','dash');liga('#ls-fill','fillOpacity',1);
+  $('#ls-op').oninput=e=>{L_.opacity=+e.target.value;pintar();};$('#ls-op').onchange=concluir;
+  [['#ls-label','labelField'],['#ls-lcolor','labelColor']].forEach(([sel,k])=>$(sel).onchange=e=>{mudar(k,e.target.value);if(L_.gj)buildLayer(id);concluir();});
+  $('#ls-cat').onchange=e=>{mudar('catField',e.target.value);mudar('cats',{});pintar();cats();concluir();};
+  $('#ls-reset').onclick=()=>{L_.sim=null;L_.opacity=1;if(L_.gj)buildLayer(id);concluir();layerSymbologyDialog(id);};
+  cats();
 }
 function passesFilter(id,f){
   const flt=S.layers[id].filter; if(!flt||!flt.conds||!flt.conds.length)return true;
@@ -5592,7 +5655,7 @@ function buildLayer(id){
   if(def.labelField){
     L_.data.features.filter(f=>passesFilter(id,f)).forEach(f=>{
       try{const c=turf.centerOfMass(f).geometry.coordinates;let p=c;if(!turf.booleanPointInPolygon(c,f))p=turf.pointOnFeature(f).geometry.coordinates;
-        L.marker([p[1],p[0]],{pane:'labels',interactive:false,icon:L.divIcon({className:'lbl-wrap',html:`<div class="unit-label l-${def.lvl}" style="color:${GROUPS[def.g].lbl}" data-pr="${({cmd:0,btl:1,cia:2,pel:3})[def.lvl]+(id==='munic'?4:0)}">${esc(f.properties[def.labelField])}</div>`,iconSize:[0,0],iconAnchor:[0,0]})}).addTo(L_.labels);}catch(e){}
+                L.marker([p[1],p[0]],{pane:'labels',interactive:false,icon:L.divIcon({className:'lbl-wrap',html:`<div class="unit-label l-${def.lvl}" style="color:${simDe(id).labelColor}" data-pr="${({cmd:0,btl:1,cia:2,pel:3})[def.lvl]+(id==='munic'?4:0)}">${esc(f.properties[simDe(id).labelField])}</div>`,iconSize:[0,0],iconAnchor:[0,0]})}).addTo(L_.labels);}catch(e){}
     });
   }
   refreshVisibility(id);
@@ -6085,11 +6148,11 @@ function legendHTML(){
     const d=L_.def;
     h+=`<div style="margin-bottom:8px"><b>${esc(d.nome)}</b> <span class="muted">${esc(GROUPS[d.g].nome)}</span>`;
     const vis=L_.data.features.filter(f=>passesFilter(id,f));
-    const by={};vis.forEach(f=>{const k=d.colorBy?String(f.properties[d.colorBy]):d.nome;if(!(k in by))by[k]=f.properties.cor;});
-    const ent=Object.entries(by).sort((a,b)=>a[0].localeCompare(b[0],'pt',{numeric:true}));
-    const bs=d.estilo.dashArray?(d.lvl==='pel'?'dotted':'dashed'):'solid';
-    [[d.nome,GROUPS[d.g].cor]].forEach(([k,c])=>{h+=`<div class="legend-item"><span class="legend-sw" style="border-color:${c};border-style:${bs};background:${c}${d.estilo.fillOpacity?'55':'00'}"></span>${esc(k)}</div>`;});
-    if(ent.length>14)h+=`<div class="muted">+ ${ent.length-14} unidades</div>`;
+        const s=simDe(id),pers=!!L_.sim;
+    const ent=s.catField?Object.entries(simCats(id)).filter(([v])=>vis.some(f=>String(f.properties[s.catField])===v)):[[d.nome,pers?s.color:GROUPS[d.g].cor]];
+    const alfa=pers?Math.round(s.fillOpacity*255).toString(16).padStart(2,'0'):(d.estilo.fillOpacity?'55':'00');
+    ent.slice(0,40).forEach(([k,c])=>{h+=`<div class="legend-item"><span class="legend-sw" style="border-color:${c};border-style:${s.dash};background:${c}${alfa}"></span>${esc(k)}</div>`;});
+    if(ent.length>40)h+=`<div class="muted">+ ${ent.length-40} categorias</div>`;
     h+='</div>';
   });
   S.myLayers.forEach(m=>{if(!map.hasLayer(m.layer))return;const st=m.style;
@@ -6115,8 +6178,8 @@ function renderRight(p){
     T.textContent='Camadas';
     const q=phon(S.layerSearch);
     let defs=LAYER_DEFS.filter(d=>!q||phon(d.nome).includes(q)||phon(d.meta.palavras).includes(q));
-    const item=d=>{const L_=S.layers[d.id];const sc=inScale(d.id);const col=GROUPS[d.g].cor;const nf=L_.filter&&L_.filter.conds&&L_.filter.conds.length;
-      return `<div class="layer-item ${sc?'':'out-of-scale'}" title="${sc?'':'Fora da escala: aproxime o mapa'}"><input type="checkbox" data-on="${d.id}" ${L_.on?'checked':''}><span class="swatch" style="border-color:${col};${d.estilo.dashArray?(d.lvl==='pel'?'border-style:dotted':'border-style:dashed'):''};background:${col}${d.estilo.fillOpacity>.1?'55':'18'}"></span><span class="lname">${esc(d.nome)}${L_.demo?' <span class="muted">(exemplo)</span>':''}${nf?' <span class="muted">· filtrada</span>':''}</span><button class="mini" data-flt="${d.id}" title="Filtros">⛃</button><button class="mini" data-info="${d.id}" title="Saiba mais">ⓘ</button></div>`;};
+    const item=d=>{const L_=S.layers[d.id];const sc=inScale(d.id);const s=simDe(d.id),col=L_.sim?s.color:GROUPS[d.g].cor;const nf=L_.filter&&L_.filter.conds&&L_.filter.conds.length;
+      return `<div class="layer-item ${sc?'':'out-of-scale'}" title="${sc?'':'Fora da escala: aproxime o mapa'}"><input type="checkbox" data-on="${d.id}" ${L_.on?'checked':''}><span class="swatch" style="border-color:${col};border-style:${s.dash};background:${col}${s.fillOpacity>.1?'55':'18'}"></span><span class="lname">${esc(d.nome)}${L_.demo?' <span class="muted">(exemplo)</span>':''}${nf?' <span class="muted">· filtrada</span>':''}</span><button class="mini" data-flt="${d.id}" title="Filtros">⛃</button><button class="mini" data-sym="${d.id}" title="Simbologia">🎨</button><button class="mini" data-info="${d.id}" title="Saiba mais">ⓘ</button></div>`;};
     let tree='';
     if(S.layerOrder==='alfa'){tree=defs.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(item).join('');}
     else{const groups=[...new Set(defs.map(d=>d.grupo))];tree=groups.map(g=>`<details class="layer-group" open><summary>${esc(g)}</summary>${defs.filter(d=>d.grupo===g).map(item).join('')}</details>`).join('');}
@@ -6139,6 +6202,7 @@ function renderRight(p){
     body.querySelectorAll('[data-op]').forEach(r=>r.oninput=()=>{S.layers[r.dataset.op].opacity=+r.value;buildLayer(r.dataset.op);updateHash();});
     body.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>layerInfo(b.dataset.info));
     body.querySelectorAll('[data-flt]').forEach(b=>b.onclick=()=>filterDialog(b.dataset.flt));
+    body.querySelectorAll('[data-sym]').forEach(b=>b.onclick=()=>layerSymbologyDialog(b.dataset.sym));
     body.querySelectorAll('[data-myflt]').forEach(b=>b.onclick=()=>filterMyDialog(S.myLayers[+b.dataset.myflt]));
     body.querySelectorAll('[data-my]').forEach(c=>c.onchange=()=>{const m=S.myLayers[+c.dataset.my];c.checked?m.layer.addTo(map):map.removeLayer(m.layer);});
     body.querySelectorAll('[data-mysym]').forEach(b=>b.onclick=()=>symbologyDialog(S.myLayers[+b.dataset.mysym]));
@@ -6147,13 +6211,13 @@ function renderRight(p){
         $('#add-file').onclick=()=>pickFile(async f=>{const fc=await readGeoFile(f);if(/\.km[lz]$/i.test(f.name))importDialog(f.name,fc);else addMyLayer(f.name,fc);});
     $('#add-wms').onclick=addWMS;
     $('#lyr-off').onclick=()=>{Object.keys(S.layers).forEach(id=>{S.layers[id].on=false;refreshVisibility(id);});updateHash();renderRight('layers');};
-    $('#lyr-reset').onclick=()=>{Object.keys(S.layers).forEach(id=>{const L_=S.layers[id];L_.on=DEFAULT_ON.includes(id);L_.opacity=1;L_.filter=null;if(L_.gj||L_.on)buildLayer(id);});updateHash();renderRight('layers');};
+        $('#lyr-reset').onclick=()=>{Object.keys(S.layers).forEach(id=>{const L_=S.layers[id];L_.on=DEFAULT_ON.includes(id);L_.opacity=1;L_.filter=null;L_.sim=null;if(L_.gj||L_.on)buildLayer(id);});updateHash();renderRight('layers');};
   }
   else if(p==='legend'){T.textContent='Legenda';body.innerHTML=legendHTML();}
   else if(p==='share'){
     T.textContent='Compartilhar';updateHash();
     const url=location.href;
-    body.innerHTML=`<div class="muted">Quem abrir o link vê o mesmo enquadramento, mapa de fundo, camadas, opacidades e filtros. Desenhos, medições e camadas adicionadas não entram no link.</div><h4>Link</h4><div class="code" id="share-url">${esc(url)}</div><div class="row"><button class="btn primary" id="share-copy">Copiar link</button></div><div class="muted">Se este arquivo for aberto localmente (file://), o link só funciona no mesmo computador. Publicado num servidor interno, funciona para todos com acesso.</div>`;
+        body.innerHTML=`<div class="muted">Quem abrir o link vê o mesmo enquadramento, mapa de fundo, camadas, cores, opacidades e filtros. Desenhos, medições e camadas adicionadas não entram no link.</div><h4>Link</h4><div class="code" id="share-url">${esc(url)}</div><div class="row"><button class="btn primary" id="share-copy">Copiar link</button></div><div class="muted">Se este arquivo for aberto localmente (file://), o link só funciona no mesmo computador. Publicado num servidor interno, funciona para todos com acesso.</div>`;
     $('#share-copy').onclick=()=>copyText(url);
   }
   else if(p==='print'){
@@ -6537,6 +6601,8 @@ function updateHash(){
   const flt={};Object.entries(S.layers).forEach(([id,l])=>{if(l.filter)flt[id]=l.filter;});
   let h=`#map=${map.getZoom().toFixed(2)}/${c.lat.toFixed(5)}/${c.lng.toFixed(5)}&layers=${lay||'-'}&basemap=${S.basemap}`;
   if(Object.keys(flt).length)h+='&filters='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(flt)))));
+  const sim={};Object.entries(S.layers).forEach(([id,l])=>{if(l.sim)sim[id]=l.sim;});
+  if(Object.keys(sim).length)h+='&sim='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(sim)))));
   history.replaceState(null,'',h);
 }
 function readHash(initial){
@@ -6548,6 +6614,7 @@ function readHash(initial){
     if(p.basemap&&BASEMAPS[p.basemap])S.basemap=p.basemap;
     if(p.layers){const on={};if(p.layers!=='-')p.layers.split(',').forEach(x=>{const [id,op]=x.split(':');on[id]=op?+op:1;});Object.entries(S.layers).forEach(([id,l])=>{l.on=id in on;l.opacity=on[id]||1;});}
     if(p.filters){const flt=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(p.filters)))));Object.entries(flt).forEach(([id,f])=>{if(S.layers[id])S.layers[id].filter=f;});}
+    if(p.sim){const sim=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(p.sim)))));Object.entries(sim).forEach(([id,s])=>{if(S.layers[id])S.layers[id].sim=simDoLink(s);});}
   }catch(e){console.warn('hash inválido',e);}
   hashLock=false;return true;
 }
