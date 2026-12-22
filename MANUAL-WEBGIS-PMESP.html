@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual de uso · WebGIS PMESP</title>
+<style>
+:root{--azul:#1f3a8a;--azul2:#3d52c4;--fundo:#f6f7fb;--texto:#1c2333;--muted:#5b6478;--borda:#dde2ee;--card:#fff;--dica:#e8f4ec;--dica-b:#2e8b57;--aviso:#fff4e0;--aviso-b:#e08a2e}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.6 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--texto);background:var(--fundo)}
+header.topo{background:linear-gradient(120deg,#1a2f73,#3d52c4);color:#fff;padding:36px 24px 30px}
+header.topo .in{max-width:1180px;margin:0 auto}
+header.topo h1{margin:0 0 6px;font-size:30px;letter-spacing:.2px}
+header.topo p{margin:0;opacity:.9;max-width:760px}
+header.topo .meta{margin-top:14px;font-size:13px;opacity:.8}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:260px 1fr;gap:28px;padding:24px}
+nav.toc{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border:1px solid var(--borda);border-radius:10px;padding:14px 10px;font-size:14px}
+nav.toc b{display:block;padding:0 8px 6px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+nav.toc a{display:block;padding:4px 8px;border-radius:6px;color:var(--texto);text-decoration:none}
+nav.toc a:hover{background:#eef1fb;color:var(--azul)}
+nav.toc a.sub{padding-left:22px;color:var(--muted);font-size:13px}
+main section{background:var(--card);border:1px solid var(--borda);border-radius:12px;padding:22px 28px;margin-bottom:22px}
+h2{margin:0 0 12px;font-size:23px;color:var(--azul);display:flex;align-items:center;gap:10px}
+h2 .n{background:var(--azul2);color:#fff;border-radius:50%;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+h3{margin:22px 0 8px;font-size:18px}
+h4{margin:16px 0 6px;font-size:16px}
+p{margin:8px 0}
+ul,ol{margin:8px 0;padding-left:24px}
+li{margin:3px 0}
+kbd,.btn{display:inline-block;border:1px solid #c5cbe0;border-bottom-width:2px;border-radius:5px;padding:0 6px;background:#fafbff;font:600 13px/1.6 inherit;white-space:nowrap}
+.ic{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid #c5cbe0;border-radius:6px;background:#fff;font-size:15px;vertical-align:middle}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14.5px}
+th,td{border:1px solid var(--borda);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#eef1fb}
+.callout{border-left:4px solid var(--dica-b);background:var(--dica);padding:10px 14px;border-radius:6px;margin:12px 0}
+.callout.aviso{border-color:var(--aviso-b);background:var(--aviso)}
+.callout.info{border-color:var(--azul2);background:#eef1fb}
+.callout b:first-child{display:block;margin-bottom:2px}
+.passos{counter-reset:p;list-style:none;padding-left:0}
+.passos>li{counter-increment:p;position:relative;padding-left:40px;margin:10px 0}
+.passos>li::before{content:counter(p);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--azul2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.2)}
+.ln{display:inline-block;width:34px;height:0;vertical-align:middle;border-top:3px solid #3d52c4}
+/* Esquema da tela */
+.tela{position:relative;height:380px;border:2px solid #9aa5c4;border-radius:10px;background:repeating-linear-gradient(45deg,#e9eef7,#e9eef7 12px,#eef2f9 12px,#eef2f9 24px);margin:14px 0;overflow:hidden;font-size:12.5px}
+.tela .z{position:absolute;background:#fff;border:2px solid var(--azul2);border-radius:7px;padding:4px 7px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.tela .z i{font-style:normal;background:var(--azul2);color:#fff;border-radius:50%;width:19px;height:19px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-right:5px}
+.z.busca{left:12px;top:12px;width:300px}
+.z.esq{left:12px;top:62px;width:56px;height:230px;text-align:center;line-height:1.75}
+.z.dir{right:12px;top:62px;width:56px;height:150px;text-align:center;line-height:1.75}
+.z.meta{right:12px;top:12px}
+.z.rod{left:50%;transform:translateX(-50%);bottom:10px;width:440px;max-width:80%}
+.z.mapa{left:42%;top:42%;border-style:dashed;background:rgba(255,255,255,.85)}
+.legenda-num{columns:2;column-gap:30px}
+.legenda-num li{break-inside:avoid}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:12px 0}
+.card{border:1px solid var(--borda);border-radius:10px;padding:12px 14px;background:#fbfcff}
+.card h4{margin:0 0 4px}
+.muted{color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 0 40px}
+code{background:#eef1fb;padding:1px 5px;border-radius:4px;font-size:13.5px}
+details{border:1px solid var(--borda);border-radius:8px;padding:8px 12px;margin:8px 0;background:#fbfcff}
+details summary{cursor:pointer;font-weight:600}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}nav.toc{position:static;max-height:none}.legenda-num{columns:1}main section{padding:18px}}
+@media print{nav.toc{display:none}.wrap{display:block;padding:0}main section{break-inside:avoid-page;border:none;padding:8px 0}header.topo{background:#fff;color:#000;padding:0 0 10px}body{background:#fff}details{border:none}details>*{display:block}}
+</style>
+</head>
+<body>
+
+<header class="topo"><div class="in">
+  <h1>Manual de uso · WebGIS PMESP</h1>
+  <p>Guia completo do mapa web dos limites operacionais da Polícia Militar do Estado de São Paulo: como abrir, navegar, consultar, medir, desenhar, traçar rotas, filtrar camadas, compartilhar e imprimir.</p>
+  <div class="meta">Versão do manual: 22 de dezembro de 2026</div>
+</div></header>
+
+<div class="wrap">
+<nav class="toc">
+  <b>Sumário</b>
+  <a href="#s1">1. Idealização do projeto</a>
+  <a href="#s2">2. Conhecendo a tela</a>
+  <a href="#s3">3. Primeiros passos</a>
+  <a href="#s4">4. Busca</a>
+  <a href="#s5">5. Navegação e coordenadas</a>
+  <a href="#s6">6. Ferramentas</a>
+  <a class="sub" href="#s6-1">Medição</a>
+  <a class="sub" href="#s6-2">Desenho</a>
+  <a class="sub" href="#s6-3">Consultas</a>
+  <a class="sub" href="#s6-4">Rotas</a>
+  <a class="sub" href="#s6-5">Rastrear localização</a>
+  <a class="sub" href="#s6-6">Ficha da área</a>
+  <a href="#s7">7. Mapa de fundo</a>
+  <a href="#s8">8. Camadas</a>
+  <a class="sub" href="#s8-1">Ligar, zoom e rótulos</a>
+  <a class="sub" href="#s8-2">Filtros</a>
+  <a class="sub" href="#s8-3">Simbologia (cores)</a>
+  <a class="sub" href="#s8-3b">Saiba mais</a>
+  <a class="sub" href="#s8-4">Minhas camadas</a>
+  <a class="sub" href="#s8-5">Opacidade e atalhos</a>
+  <a href="#s9">9. Legenda</a>
+  <a href="#s10">10. Compartilhar</a>
+  <a href="#s11">11. Imprimir / PDF</a>
+  <a href="#s12">12. Metadados</a>
+  <a href="#s13">13. Clique direito</a>
+  <a href="#s14">14. Camadas e cores</a>
+  <a href="#s15">15. Celular e tablet</a>
+  <a href="#s16">16. Limitações</a>
+  <a href="#s17">17. Problemas comuns</a>
+  <a href="#s18">18. Atualizar os dados</a>
+  <a href="#s19">19. Glossário</a>
+</nav>
+
+<main>
+
+<!-- 1 -->
+<section id="s1">
+<h2><span class="n">1</span>Idealização do projeto</h2>
+<p>Este projeto foi criado com o intuito de fornecer acesso aos limites operacionais das unidades da Polícia Militar do Estado de São Paulo, bem como a utilização de ferramentas úteis em um portal GIS, upload de informações previamente construídas pelo usuário (KML, SHP etc).</p>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+<h2><span class="n">2</span>Conhecendo a tela</h2>
+<div class="tela" aria-label="Esquema da tela do WebGIS">
+  <div class="z busca"><i>1</i>Barra de busca ⌕ ⚙</div>
+  <div class="z esq"><i>2</i><br>＋<br>－<br>⌂<br>📏<br>✎<br>🔍<br>🚗<br>📍<br>🗂</div>
+  <div class="z meta"><i>3</i>Metadados</div>
+  <div class="z dir"><i>4</i><br>🗺<br>☰<br>▤<br>🔗<br>🖨</div>
+  <div class="z mapa"><i>5</i>Mapa</div>
+  <div class="z rod"><i>6</i>Rodapé: sistema de coordenadas · casas decimais · coordenada do cursor · escala</div>
+</div>
+<ol class="legenda-num">
+  <li><b>Barra de busca</b>: procura unidades, municípios, endereços e coordenadas (<a href="#s4">seção 4</a>).</li>
+  <li><b>Menu de ferramentas</b> (lateral esquerda): zoom, medição, desenho, consultas, rotas, rastreio e ficha da área (<a href="#s6">seção 6</a>). Cada botão abre um painel à esquerda.</li>
+  <li><b>Metadados</b>: catálogo de todas as camadas (<a href="#s12">seção 12</a>).</li>
+  <li><b>Painéis da direita</b>: Mapa de fundo 🗺, Camadas ☰, Legenda ▤, Compartilhar 🔗 e Imprimir 🖨.</li>
+  <li><b>Mapa</b>: arraste para mover, use a roda do mouse para aproximar, clique para consultar e clique com o botão direito para o menu de atalhos (<a href="#s13">seção 13</a>).</li>
+  <li><b>Rodapé</b>: coordenada do ponteiro e escala do mapa (<a href="#s5">seção 5</a>).</li>
+</ol>
+<p class="muted">Passe o mouse sobre qualquer botão para ver o nome dele. Para fechar um painel, clique no <span class="btn">×</span> do canto ou clique de novo no botão que o abriu.</p>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+<h2><span class="n">3</span>Primeiros passos: descobrir quem responde por um local</h2>
+<p>O uso mais comum é saber qual unidade é responsável por um endereço. Em quatro passos:</p>
+<ol class="passos">
+  <li>Digite o endereço na <b>barra de busca</b> (ex.: <i>Av. Paulista, 1000, São Paulo</i>) e tecle <kbd>Enter</kbd>. O mapa vai até o local.</li>
+  <li>Clique em <span class="ic">🗂</span> <b>Ficha da área</b> e depois clique no ponto do mapa.</li>
+  <li>A ficha mostra todas as estruturas responsáveis ali: Comando, Batalhão e Companhia Territorial, Ambiental, Rodoviário, Bombeiros, Trânsito e o Município.</li>
+  <li>Se quiser guardar o resultado, use <span class="btn">CSV</span> ou <span class="btn">GeoJSON</span> no próprio painel.</li>
+</ol>
+<div class="callout"><b>Atalho</b>Clique com o botão direito no ponto do mapa e escolha <b>Ficha da área aqui</b>.</div>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+<h2><span class="n">4</span>Busca</h2>
+<p>A barra única, no canto superior esquerdo, entende vários tipos de pesquisa. Digite e tecle <kbd>Enter</kbd> ou clique em <span class="ic">⌕</span>.</p>
+<table>
+<tr><th>O que procurar</th><th>Exemplos</th></tr>
+<tr><td>Unidade da PM</td><td><code>12 BPM</code>, <code>CPI-5</code>, <code>2 GB</code>, <code>3 BPRv</code></td></tr>
+<tr><td>Município</td><td><code>Campinas</code>, <code>sao jose dos campos</code></td></tr>
+<tr><td>Endereço (Nominatim e Photon, dados do OpenStreetMap)</td><td><code>Rua Boa Vista, 100, São Paulo</code></td></tr>
+<tr><td>Coordenada em graus decimais</td><td><code>-23.5505, -46.6333</code></td></tr>
+<tr><td>Coordenada em graus, minutos e segundos</td><td><code>23°33'02"S 46°38'00"W</code></td></tr>
+<tr><td>Coordenada UTM (SIRGAS 2000, fuso 23S)</td><td><code>333000 7395000</code></td></tr>
+</table>
+<ul>
+  <li>A busca de unidades e municípios <b>tolera erros de acento e de grafia</b> (ex.: <i>sorocaba</i>, <i>Soroacba</i>).</li>
+  <li><b>Endereços com dois buscadores</b>: o sistema procura primeiro no <b>Nominatim</b>. Se ele não encontrar nada, tenta o <b>Photon</b>, que aceita endereços escritos com erros ou incompletos. Os dois usam dados do OpenStreetMap e procuram só dentro do estado de São Paulo e arredores. A tela de Rotas usa apenas o Nominatim.</li>
+  <li>Quando há vários resultados, aparece uma lista. Clique no desejado para ir até ele; unidades e municípios ficam destacados no mapa.</li>
+</ul>
+<h3>Configurar as fontes de busca <span class="ic">⚙</span></h3>
+<ul>
+  <li><b>Ligar ou desligar fontes</b>: unidades, municípios, coordenadas, Endereços (Nominatim/OSM) e Endereços (Photon).</li>
+  <li><b>Mudar a ordem de prioridade</b> das fontes.</li>
+  <li><b>Parar se encontrado</b>: para de procurar nas fontes seguintes quando uma já encontrou resultado.</li>
+  <li><b>Múltiplos resultados</b>: mostra a lista completa, em vez de ir direto ao primeiro.</li>
+</ul>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+<h2><span class="n">5</span>Navegação, coordenadas e escala</h2>
+<table>
+<tr><th>Ação</th><th>Como fazer</th></tr>
+<tr><td>Mover o mapa</td><td>Clique e arraste (no celular, arraste com um dedo)</td></tr>
+<tr><td>Aproximar / afastar</td><td>Roda do mouse, <span class="ic">＋</span> <span class="ic">－</span>, duplo clique, ou pinça com dois dedos</td></tr>
+<tr><td>Ver o estado inteiro</td><td><span class="ic">⌂</span> Enquadrar a área toda</td></tr>
+</table>
+<h3>Rodapé</h3>
+<ul>
+  <li><b>Coordenada do cursor</b>: atualiza enquanto o mouse se move. No primeiro seletor escolha o formato: <b>SIRGAS 2000 (graus decimais)</b>, <b>WGS 84 (graus decimais)</b> ou <b>WGS 84 (GMS)</b>. Para coordenadas UTM, digite-as na barra de busca (<a href="#s4">seção 4</a>).</li>
+  <li><b>Casas decimais</b>: 2, 4 ou 6 (padrão 6).</li>
+  <li><b>Escala</b>: numérica (ex.: <code>1:25.000</code>) e gráfica (barra no canto do mapa).</li>
+</ul>
+<div class="callout"><b>Copiar uma coordenada</b>Clique com o botão direito no ponto e escolha <b>Copiar coordenadas</b>.</div>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+<h2><span class="n">6</span>Ferramentas (menu da esquerda)</h2>
+<p>Cada botão abre um painel à esquerda. Só uma ferramenta fica ativa de cada vez.</p>
+
+<h3 id="s6-1"><span class="ic">📏</span> Medição</h3>
+<ul>
+  <li><b>Distância</b>: clique ponto a ponto; termine com duplo clique (ou clicando no último ponto). Enquanto desenha, aparecem o comprimento de cada segmento e a <b>distância parcial</b> ao lado do cursor.</li>
+  <li><b>Área</b>: clique os vértices do polígono e feche no primeiro ponto. Mostra área e perímetro.</li>
+  <li><b>Raio</b>: clique no centro e arraste; ou use <b>Raio digitado</b>, informando o valor em <b>m</b> ou <b>km</b> e clicando no centro.</li>
+  <li><b>Unidade</b>: métrico (m/km, m²/ha/km²) ou imperial (jardas/milhas).</li>
+  <li><span class="btn">Apagar medições</span> limpa tudo o que foi medido.</li>
+</ul>
+
+<h3 id="s6-2"><span class="ic">✎</span> Desenho</h3>
+<ul>
+  <li>Formas: <b>Ponto</b>, <b>Linha</b>, <b>Polígono</b>, <b>Retângulo</b>, <b>Círculo</b> (também com raio digitado) e <b>Texto</b>.</li>
+  <li>Antes de desenhar, ajuste <b>cor</b>, <b>espessura</b> e, para texto, o tamanho da <b>fonte</b>.</li>
+  <li><span class="btn">Modificar</span>: arraste os vértices de um desenho existente. <span class="btn">Excluir um</span>: clique no desenho a apagar. <span class="btn">Excluir todos</span>: limpa tudo.</li>
+  <li><b>Exportar</b>: GeoJSON, KML (Google Earth), GPX (GPS) ou SHP (zip, para QGIS/ArcGIS).</li>
+</ul>
+<div class="callout aviso"><b>Atenção</b>Os desenhos ficam só na tela aberta. Ao fechar ou recarregar a página, eles se perdem. Exporte antes de sair.</div>
+
+<h3 id="s6-3"><span class="ic">🔍</span> Consultas</h3>
+<p>Mostram os atributos das feições das <b>camadas ligadas</b>.</p>
+<ul>
+  <li><b>Clique</b>: clique em um ponto do mapa.</li>
+  <li><b>Retângulo</b>: arraste uma área (atalho: <kbd>Ctrl</kbd> + arrastar no mapa).</li>
+  <li><b>Polígono</b>: desenhe uma área livre e feche no primeiro ponto.</li>
+  <li><b>Buffer</b>: escolha uma distância e clique no ponto; consulta tudo o que está dentro do círculo. Também dá para gerar um buffer a partir de uma feição do resultado (<i>Pesquisar a partir de buffer desta feição</i>).</li>
+</ul>
+<p>Os resultados aparecem agrupados por camada. Clique em um item para destacá-lo e enquadrá-lo. Em <span class="btn">Analisar dados</span>, abre-se uma tabela com todas as feições encontradas, que pode ser exportada em <b>CSV, JSON, GeoJSON, KML ou SHP</b>.</p>
+<p>O botão <span class="btn">Limpar</span> do painel Consultas apaga os resultados, os destaques e o <b>buffer</b> desenhado no mapa.</p>
+<div class="callout"><b>Dica</b>Se a consulta disser “Nenhuma feição encontrada nas camadas ligadas”, ligue a camada desejada em ☰ Camadas, ou aproxime o mapa até a escala em que ela aparece.</div>
+
+<h3 id="s6-4"><span class="ic">🚗</span> Rotas</h3>
+<ol class="passos">
+  <li>Informe a <b>Origem</b> e o <b>Destino</b>: digite um endereço/unidade ou clique no botão de marcar e depois no mapa.</li>
+  <li>Se quiser, acrescente <b>paradas</b> intermediárias. <span class="btn">Inverter</span> troca origem e destino.</li>
+  <li>Escolha o perfil: <b>carro</b>, <b>a pé</b> ou <b>bicicleta</b>.</li>
+  <li>O sistema traça a rota e mostra rotas <b>alternativas</b>, distância, tempo estimado e o <b>itinerário</b> em português.</li>
+</ol>
+<ul>
+  <li>Os marcadores podem ser <b>arrastados</b> no mapa para ajustar o trajeto.</li>
+  <li><b>Áreas atravessadas</b>: lista os batalhões e as companhias territoriais por onde a rota passa.</li>
+  <li>Exportação em <b>GPX</b>, <b>KML</b> ou <b>GeoJSON</b>.</li>
+  <li>Atalho: botão direito no mapa › <b>Rota a partir daqui</b> / <b>Rota até aqui</b>.</li>
+</ul>
+<div class="callout aviso"><b>Limitações</b>As rotas usam o serviço público OSRM (OpenStreetMap). Não consideram trânsito em tempo real nem restrições operacionais. O tempo é apenas uma estimativa.</div>
+
+<h3 id="s6-5"><span class="ic">📍</span> Rastrear localização</h3>
+<ul>
+  <li>Mostra sua posição pelo GPS do aparelho e grava o trajeto percorrido.</li>
+  <li><b>Precisão mínima</b>: Baixa (50 m), Média (20 m) ou Alta (10 m). Pontos com precisão pior que a escolhida são ignorados.</li>
+  <li><b>Manter a tela ativa</b>: evita que o celular apague a tela durante o rastreio.</li>
+  <li><span class="btn">Parar</span> encerra; a trilha pode ser exportada em <b>GPX</b> ou <b>KML</b>.</li>
+</ul>
+<div class="callout info"><b>Permissão</b>O navegador pede autorização para usar a localização. Clique em “Permitir”. A localização funciona no endereço publicado do sistema (https); em uma cópia local do arquivo, alguns navegadores a bloqueiam.</div>
+
+<h3 id="s6-6"><span class="ic">🗂</span> Ficha da área</h3>
+<p>Clique em qualquer ponto do mapa para ver, de uma vez, <b>todas as estruturas responsáveis</b> por ele, mesmo que as camadas estejam desligadas:</p>
+<div class="cards">
+  <div class="card"><h4><span class="sw" style="background:#004578"></span>Territorial</h4>Comando, Batalhão e Companhia</div>
+  <div class="card"><h4><span class="sw" style="background:#2e8b57"></span>Ambiental</h4>Comando, Batalhão, Companhia e Pelotão</div>
+  <div class="card"><h4><span class="sw" style="background:#986600"></span>Rodoviário</h4>Batalhão, Companhia e Pelotão</div>
+  <div class="card"><h4><span class="sw" style="background:#d8606e"></span>Bombeiros</h4>Comando, Grupamento, SubGrupamento e Pelotão</div>
+  <div class="card"><h4><span class="sw" style="background:#e8a448"></span>Trânsito</h4>Comando, Batalhão e Companhia</div>
+  <div class="card"><h4><span class="sw" style="background:#666"></span>Município</h4>Nome do município (IBGE)</div>
+</div>
+<p>A ficha pode ser exportada em <b>CSV</b> ou <b>GeoJSON</b>. Onde não há cobertura de um tipo de policiamento (ex.: Trânsito fora da capital), o item aparece vazio.</p>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+<h2><span class="n">7</span><span class="ic">🗺</span> Mapa de fundo</h2>
+<table>
+<tr><th>Opção</th><th>Quando usar</th></tr>
+<tr><td><b>Ruas (Esri)</b> — padrão</td><td>Uso geral</td></tr>
+<tr><td>Ruas claro (CARTO)</td><td>Fundo discreto, destaca os limites</td></tr>
+<tr><td>OpenStreetMap</td><td>Mapa colaborativo com bastante detalhe de ruas e lugares</td></tr>
+<tr><td>Escuro (CARTO)</td><td>Fundo escuro, bom para telas grandes e uso noturno</td></tr>
+<tr><td>Imagem de satélite (Esri)</td><td>Ver imagens aéreas, edificações e vegetação</td></tr>
+<tr><td>Sem mapa de fundo</td><td>Só os limites, sem fundo (bom para impressão econômica)</td></tr>
+</table>
+<p>O fundo abre com <b>50% de opacidade</b> e <b>90% de tons de cinza</b>, para que os limites coloridos se destaquem. Em <b>Ajustes</b>, regule a <b>opacidade</b>, a <b>saturação</b> e os <b>tons de cinza</b> como preferir.</p>
+<div class="callout"><b>Troca automática</b>Se o fundo escolhido não carregar, o sistema muda sozinho para outro e avisa na tela.</div>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+<h2><span class="n">8</span><span class="ic">☰</span> Camadas</h2>
+<p>O painel mostra uma <b>árvore</b> organizada por tipo de policiamento: Territorial, Ambiental, Rodoviário, Bombeiros, Trânsito e Base municipal. Use o campo de pesquisa no topo para achar uma camada pelo nome, e alterne entre <b>Ordem padrão</b> e <b>Ordem alfabética</b>.</p>
+<p>Cada camada tem, ao lado do nome, três botões:</p>
+<table>
+<tr><th>Botão</th><th>Função</th></tr>
+<tr><td><span class="ic">⛃</span> Filtros</td><td>Mostra só as feições que atendem a condições (<a href="#s8-2">abaixo</a>)</td></tr>
+<tr><td><span class="ic">🎨</span> Simbologia</td><td>Muda cores, traço, preenchimento e rótulos da camada (<a href="#s8-3">abaixo</a>)</td></tr>
+<tr><td><span class="ic">ⓘ</span> Saiba mais</td><td>Metadados, download e opções da camada (<a href="#s8-3b">abaixo</a>)</td></tr>
+</table>
+
+<h3 id="s8-1">Ligar camadas, zoom mínimo e rótulos</h3>
+<ul>
+  <li>Marque a caixa ao lado do nome para <b>ligar</b> a camada; desmarque para desligar.</li>
+  <li><b>Zoom mínimo</b>: para não poluir o mapa, cada nível aparece a partir de certa aproximação. Comandos aparecem sempre; batalhões e municípios a partir do zoom 8; companhias do 9; pelotões do 10 (no Rodoviário, um nível antes; veja a <a href="#s14">seção 14</a>). Uma camada ligada mas fora da escala fica <span class="muted">acinzentada</span>, com o aviso “Fora da escala: aproxime o mapa”.</li>
+  <li><b>Exibir em qualquer zoom</b>: caixa no topo do painel Camadas. Quando marcada, <b>ignora o zoom mínimo</b> e desenha todas as camadas ligadas em qualquer escala (útil para ver o estado inteiro com batalhões ou companhias). Com muitas camadas, o mapa pode ficar mais lento.</li>
+  <li><b>Rótulo</b>: caixa em cada camada. Marcada, mostra os nomes das unidades daquela camada <b>em qualquer zoom</b>. Desmarcada, os rótulos aparecem só a partir da escala padrão da camada. Quando dois rótulos se sobrepõem, fica o de nível mais alto.</li>
+</ul>
+
+<h3 id="s8-2">Filtros por atributo</h3>
+<ol class="passos">
+  <li>Clique no botão <span class="ic">⛃</span> <b>Filtros</b> da camada.</li>
+  <li>Escolha o campo, o operador e o valor. Operadores: <b>igual</b>, <b>diferente</b>, <b>maior</b>, <b>menor</b>, <b>entre</b> e <b>é nulo</b>.</li>
+  <li>No texto, use curingas: <code>*</code> para qualquer sequência e <code>.</code> para um caractere (ex.: <code>*BPM/M*</code>).</li>
+  <li>Combine várias condições (<span class="btn">+ Condição</span>, e <span class="ic">×</span> para remover uma), escolhendo se a feição deve atender a <b>todas</b>, a <b>alguma</b> ou a <b>nenhuma</b> das condições. Clique em <span class="btn">Aplicar</span>.</li>
+</ol>
+<p>O mapa e a legenda passam a mostrar só o que atende ao filtro. A camada filtrada ganha um indicador. Para desfazer, use <span class="btn">Limpar filtro</span>.</p>
+
+<h3 id="s8-3"><span class="ic">🎨</span> Simbologia das camadas (cores)</h3>
+<p>O botão <span class="ic">🎨</span> abre a janela de simbologia de uma camada. As mudanças aparecem na hora no mapa:</p>
+<ul>
+  <li><b>Cor</b> da linha e do preenchimento, <b>Espessura</b> e <b>Traço</b> (contínuo, tracejado ou pontilhado).</li>
+  <li><b>Preenchimento</b>: transparência do interior das áreas. <b>Opacidade geral</b>: transparência da camada toda.</li>
+  <li><b>Rótulo</b>: escolha o campo que dá nome às feições (ou nenhum) e a <b>Cor do rótulo</b>.</li>
+  <li><b>Cores por categoria do campo</b>: escolha um campo (por exemplo, o batalhão a que cada companhia pertence) e cada valor ganha uma cor própria. Cada cor pode ser trocada individualmente na lista que aparece. Funciona com até 40 categorias; acima disso, escolha outro campo.</li>
+  <li><span class="btn">Restaurar aparência padrão</span>: volta às cores e estilos originais da camada.</li>
+</ul>
+<div class="callout info"><b>Onde ficam as mudanças</b>As cores escolhidas valem <b>só para você, na página aberta</b>: não alteram o sistema para os outros usuários e somem ao recarregar. Para mostrar a alguém a mesma aparência, use 🔗 <b>Compartilhar</b>: o link leva junto as cores e estilos escolhidos (<a href="#s10">seção 10</a>).</div>
+
+<h3 id="s8-3b">ⓘ Saiba mais</h3>
+<ul>
+  <li><b>Metadados</b> da camada: resumo, palavras-chave, responsável, atualização, sistema de referência, arquivo de origem e simplificação.</li>
+  <li><b>Download</b> dos dados em GeoJSON, KML, SHP (zip) ou CSV (atributos). Se houver filtro, baixa só o filtrado.</li>
+  <li><b>Campo do rótulo</b> e <b>zoom mínimo</b> da camada podem ser alterados aqui.</li>
+  <li><b>Substituir dados…</b>: troca o conteúdo da camada por outro arquivo (GeoJSON, KML ou SHP zipado). A troca vale apenas enquanto a página estiver aberta.</li>
+</ul>
+
+<h3 id="s8-4">Minhas camadas</h3>
+<p>Permite trazer para o mapa dados preparados pelo próprio usuário:</p>
+<ul>
+  <li><b>Arquivo</b> (até 50 MB): GeoJSON, <b>KML</b>, <b>KMZ</b> (Google Earth), GPX ou Shapefile <b>zipado</b> (o .zip deve conter .shp, .shx, .dbf e, de preferência, .prj). Arquivos em UTM SIRGAS 2000 (fuso 23S) são convertidos automaticamente.</li>
+  <li><b>Serviço WMS</b>: informe a <b>URL do serviço</b> e o nome da(s) <b>camada(s) (LAYERS)</b>.</li>
+</ul>
+<h4>Importar KML ou KMZ: escolher o que carregar</h4>
+<p>Ao abrir um KML ou KMZ, aparece a janela <b>Carregar</b>, em duas etapas:</p>
+<ol class="passos">
+  <li><b>Filtrar feições (opcional)</b>: monte condições para carregar só parte do arquivo (campo, operador e valor). O campo de valor sugere os valores existentes; use <code>*</code> para qualquer sequência (ex.: <code>Jardim*</code>). Maiúsculas e acentos não fazem diferença. Com mais de uma condição, escolha se a feição deve atender a <b>todas</b> ou a <b>alguma</b>.</li>
+  <li><b>Escolher atributos</b>: uma tabela lista cada atributo com um exemplo e a quantidade de valores distintos. Marque os que quer manter (<span class="btn">Marcar todos</span> / <span class="btn">Desmarcar todos</span>). Campos técnicos de estilo do Google Earth já vêm desmarcados.</li>
+</ol>
+<p>A janela mostra quantas feições e atributos serão carregados. Clique em <span class="btn">Carregar</span> para adicionar a camada, ou em <span class="btn">Cancelar</span>.</p>
+<div class="callout"><b>Tabelas do Google Earth</b>Quando os atributos do KML estão dentro da descrição (a tabela que aparece no balão do Google Earth), o sistema transforma cada linha da tabela em um atributo próprio, que pode ser filtrado e consultado.</div>
+<h4>Botões de cada camada importada</h4>
+<table>
+<tr><th>Botão</th><th>Função</th></tr>
+<tr><td><span class="ic">⛃</span> Filtros</td><td>Filtra a camada importada já no mapa, como nas camadas padrão (<a href="#s8-2">seção 8, Filtros</a>)</td></tr>
+<tr><td><span class="ic">🎨</span> Simbologia</td><td>Cor, espessura, traço, preenchimento, opacidade, tamanho dos pontos, rótulo e cores por categoria de um campo (até 40 categorias)</td></tr>
+<tr><td><span class="ic">⤓</span> Baixar</td><td>Baixa a camada em GeoJSON</td></tr>
+<tr><td><span class="ic">×</span> Remover</td><td>Tira a camada do mapa</td></tr>
+</table>
+<div class="callout aviso"><b>Atenção</b>“Minhas camadas” não ficam salvas no arquivo nem no link de compartilhamento. Precisam ser carregadas de novo a cada abertura.</div>
+
+<h3 id="s8-5">Opacidade e atalhos</h3>
+<ul>
+  <li><b>Camadas ativas · opacidade</b>: um controle deslizante para cada camada ligada, e uma <b>opacidade geral</b>.</li>
+  <li><span class="btn">Desligar todas</span>: apaga todas as camadas de uma vez.</li>
+  <li><span class="btn">Restaurar padrão</span>: volta à situação inicial (só Comando Territorial ligado, sem filtros).</li>
+</ul>
+</section>
+
+<!-- 9 -->
+<section id="s9">
+<h2><span class="n">9</span><span class="ic">▤</span> Legenda</h2>
+<p>A legenda acompanha automaticamente o que está visível: mostra <b>uma linha por camada ligada</b>, com a cor e o estilo de linha e o nome da camada (as unidades não são listadas individualmente). Se você mudou a cor da camada em 🎨, a legenda usa a nova cor; se escolheu <b>cores por categoria</b>, ela lista as categorias visíveis, cada uma com sua cor. Camadas desligadas ou fora da escala não aparecem; se nada estiver visível, aparece “Nenhuma camada visível nesta escala”.</p>
+<p>Estilo de linha por nível hierárquico:</p>
+<table>
+<tr><th>Nível</th><th>Linha</th></tr>
+<tr><td>Comando</td><td><span class="ln" style="border-top-width:4px"></span> grossa e contínua</td></tr>
+<tr><td>Batalhão / Grupamento</td><td><span class="ln" style="border-top-width:2px"></span> média e contínua</td></tr>
+<tr><td>Companhia / SubGrupamento</td><td><span class="ln" style="border-top:2px dashed #3d52c4"></span> tracejada</td></tr>
+<tr><td>Pelotão</td><td><span class="ln" style="border-top:2px dotted #3d52c4"></span> pontilhada</td></tr>
+</table>
+<p>No Policiamento Rodoviário, cada camada usa o estilo de um nível acima: o batalhão aparece como comando, a companhia como batalhão e o pelotão como companhia.</p>
+<p><b>Rótulos</b>: os nomes das unidades aparecem na cor do seu grupo: azul-escuro no Territorial, verde-escuro no Ambiental, ocre no Rodoviário, vinho nos Bombeiros, laranja-escuro no Trânsito e cinza nos Municípios. A cor pode ser trocada em 🎨 › Cor do rótulo.</p>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+<h2><span class="n">10</span><span class="ic">🔗</span> Compartilhar</h2>
+<p>Gera um <b>link</b> que guarda o enquadramento, o mapa de fundo, as camadas ligadas, as <b>cores e estilos escolhidos em 🎨</b>, as opacidades e os filtros. Clique em <span class="btn">Copiar link</span> e cole onde quiser. Quem abrir o link vê o mapa exatamente como você montou.</p>
+<div class="callout aviso"><b>Cópia local</b>Se o sistema for aberto a partir de uma cópia do arquivo no computador (endereço começando por <code>file://</code>), o link só funciona em uma máquina que tenha o arquivo no mesmo caminho. Para compartilhar, use o endereço publicado do sistema.</div>
+<p class="muted">Desenhos, medições e “Minhas camadas” não vão no link.</p>
+</section>
+
+<!-- 11 -->
+<section id="s11">
+<h2><span class="n">11</span><span class="ic">🖨</span> Imprimir / gerar PDF</h2>
+<ol class="passos">
+  <li>Enquadre a área desejada e ligue as camadas que devem aparecer.</li>
+  <li>Abra <span class="ic">🖨</span> e preencha <b>Título</b> e <b>Subtítulo</b>.</li>
+  <li>Escolha a <b>Página</b> (A4, A3, A2, A1 ou A0) e a <b>Orientação</b> (Retrato ou Paisagem).</li>
+  <li>Escolha a <b>Legenda</b>: Flutuante à esquerda, Fixa à direita, Em página separada ou Sem legenda.</li>
+  <li>Opcional: <b>Escala fixa 1:</b> (ex.: 1:50.000) e manter exatamente a área visível na tela.</li>
+  <li>Clique em <span class="btn">Gerar PDF / imprimir</span>. Na janela do navegador, escolha <b>Salvar como PDF</b> (ou uma impressora) e confirme o mesmo tamanho de papel.</li>
+</ol>
+<div class="callout"><b>Dica</b>Antes de imprimir, o mapa é redimensionado ao tamanho real da folha. Espere o fundo terminar de carregar antes de confirmar. Na janela de impressão, deixe as margens em “Padrão” ou “Nenhuma” e ative “Gráficos de plano de fundo” para sair com as cores.</div>
+</section>
+
+<!-- 12 -->
+<section id="s12">
+<h2><span class="n">12</span>Metadados</h2>
+<p>O botão <span class="btn">Metadados</span>, no canto superior direito, abre o <b>catálogo</b> de todas as camadas, agrupadas por tipo de policiamento: nome, arquivo de origem, número de feições, escala de exibição, sistema de referência (SIRGAS 2000, EPSG 4674) e informações de atualização. Também traz a seção “Sobre este protótipo”.</p>
+</section>
+
+<!-- 13 -->
+<section id="s13">
+<h2><span class="n">13</span>Menu do clique direito</h2>
+<p>Clique com o botão direito em qualquer ponto do mapa (no celular, mantenha o dedo pressionado):</p>
+<table>
+<tr><th>Opção</th><th>O que faz</th></tr>
+<tr><td>Copiar coordenadas</td><td>Copia a coordenada do ponto no formato escolhido no rodapé</td></tr>
+<tr><td>Gerar open location code</td><td>Gera o código Plus Code (ex.: <code>588MC9X8+XX</code>), que pode ser colado no Google Maps</td></tr>
+<tr><td>Centralizar aqui</td><td>Centraliza o mapa no ponto</td></tr>
+<tr><td>Ficha da área aqui</td><td>Mostra todas as estruturas responsáveis pelo ponto</td></tr>
+<tr><td>Consulta por buffer a partir daqui</td><td>Abre a consulta por buffer com centro no ponto</td></tr>
+<tr><td>Rota a partir daqui / Rota até aqui</td><td>Define o ponto como origem ou destino de uma rota</td></tr>
+</table>
+</section>
+
+<!-- 14 -->
+<section id="s14">
+<h2><span class="n">14</span>Camadas disponíveis e cores</h2>
+<p>Dados de <code>BASES SHP 2.zip</code>, em SIRGAS 2000 geográfico. As cores partiram do <i>Mapa da estrutura da PM 2026</i>. Cada grupo usa uma única cor no mapa, e os níveis se diferenciam pela espessura e pelo traço da linha. As cores de qualquer camada podem ser personalizadas em 🎨 (<a href="#s8-3">seção 8</a>).</p>
+<table>
+<tr><th>Grupo</th><th>Camada</th><th>Feições</th><th>Aparece a partir do zoom</th></tr>
+<tr><td rowspan="3"><span class="sw" style="background:#004578"></span>Policiamento Territorial</td><td>Comando Territorial <b>(ligada ao abrir)</b></td><td>22</td><td>sempre</td></tr>
+<tr><td>Batalhão Territorial</td><td>97</td><td>8</td></tr>
+<tr><td>Companhia Territorial</td><td>360</td><td>9</td></tr>
+<tr><td rowspan="4"><span class="sw" style="background:#2e8b57"></span>Policiamento Ambiental</td><td>Comando Ambiental</td><td>1</td><td>sempre</td></tr>
+<tr><td>Batalhão Ambiental</td><td>5</td><td>8</td></tr>
+<tr><td>Companhia Ambiental</td><td>19</td><td>9</td></tr>
+<tr><td>Pelotão Ambiental</td><td>48</td><td>10</td></tr>
+<tr><td rowspan="3"><span class="sw" style="background:#986600"></span>Policiamento Rodoviário</td><td>Batalhão Rodoviário</td><td>6</td><td>sempre</td></tr>
+<tr><td>Companhia Rodoviária</td><td>24</td><td>8</td></tr>
+<tr><td>Pelotão Rodoviário</td><td>56</td><td>9</td></tr>
+<tr><td rowspan="4"><span class="sw" style="background:#d8606e"></span>Corpo de Bombeiros</td><td>Comando de Bombeiros</td><td>4</td><td>sempre</td></tr>
+<tr><td>Grupamento de Bombeiros</td><td>20</td><td>8</td></tr>
+<tr><td>SubGrupamento de Bombeiros</td><td>53</td><td>9</td></tr>
+<tr><td>Pelotão de Bombeiros</td><td>125</td><td>10</td></tr>
+<tr><td rowspan="3"><span class="sw" style="background:#e8a448"></span>Policiamento de Trânsito</td><td>Comando de Trânsito</td><td>1</td><td>sempre</td></tr>
+<tr><td>Batalhão de Trânsito</td><td>2</td><td>8</td></tr>
+<tr><td>Companhia de Trânsito</td><td>8</td><td>9</td></tr>
+<tr><td><span class="sw" style="background:#666"></span>Base municipal (IBGE)</td><td>Municípios (contorno cinza)</td><td>645</td><td>8</td></tr>
+</table>
+<p class="muted">Para ver qualquer camada fora dessa escala, marque “Exibir em qualquer zoom” no painel Camadas.</p>
+</section>
+
+<!-- 15 -->
+<section id="s15">
+<h2><span class="n">15</span>Uso em celular e tablet</h2>
+<ul>
+  <li>A tela se adapta: os painéis abrem por cima do mapa e fecham no <span class="btn">×</span>.</li>
+  <li>Use pinça com dois dedos para o zoom e o toque longo no lugar do clique direito.</li>
+  <li>No celular, abra o endereço do sistema no Chrome. A página tem cerca de 15 MB e pode levar alguns segundos para carregar na primeira vez. Dica: no menu do Chrome, use “Adicionar à tela inicial” para abrir como um aplicativo.</li>
+  <li>O <b>Rastrear localização</b> foi pensado para o celular. Ative “manter a tela ativa”.</li>
+</ul>
+</section>
+
+<!-- 16 -->
+<section id="s16">
+<h2><span class="n">16</span>Limitações conhecidas</h2>
+<ul>
+  <li><b>Precisão das divisas</b>: as linhas foram simplificadas com tolerância de 25 m para que o arquivo ficasse leve. Na escala de rua, uma divisa pode estar até ~25 m deslocada do traçado oficial. <b>Em caso de dúvida em ponto de divisa, consulte o limite oficial.</b></li>
+  <li><b>Cópia local (file://)</b>: se o sistema for aberto de um arquivo no computador, o OpenStreetMap fica desabilitado, o CARTO pode não carregar e o link de compartilhamento só vale na própria máquina.</li>
+  <li><b>Busca de endereços e rotas</b>: usam servidores públicos (Nominatim, Photon e OSRM), feitos para uso leve. Em horários de muito uso podem demorar ou recusar pedidos.</li>
+  <li><b>Rotas</b>: serviço público, sem trânsito em tempo real.</li>
+  <li><b>Sem camada de sedes/quartéis</b>: por isso não há “sair da sede responsável” nas rotas.</li>
+  <li><b>Não há</b> rotação do mapa nem visualização 3D.</li>
+  <li><b>Sessão</b>: desenhos, medições, Minhas camadas, cores personalizadas em 🎨 e “Substituir dados” se perdem ao recarregar ou fechar a página. As cores podem ser preservadas pelo link de Compartilhar.</li>
+  <li>O sistema não usa brasão nem identidade visual oficial da PMESP.</li>
+</ul>
+</section>
+
+<!-- 17 -->
+<section id="s17">
+<h2><span class="n">17</span>Problemas comuns</h2>
+<details><summary>O mapa de fundo aparece em branco ou cinza</summary><p>Verifique a internet e, em 🗺 Mapa de fundo › Ajustes, se a opacidade não está muito baixa. Tente <b>Ruas (Esri)</b> ou <b>Imagem de satélite (Esri)</b>.</p></details>
+<details><summary>Liguei uma camada e ela não aparece</summary><p>Ela provavelmente está fora da escala (nome acinzentado). Aproxime o mapa ou marque <b>Exibir em qualquer zoom</b>. Confira também se não há um filtro ativo ou opacidade em zero.</p></details>
+<details><summary>Os nomes das unidades não aparecem</summary><p>Aproxime o mapa ou marque a caixa <b>Rótulo</b> da camada. Rótulos sobrepostos são escondidos, mantendo o de nível mais alto.</p></details>
+<details><summary>A busca de endereço não encontra nada</summary><p>Escreva o endereço com o município (ex.: “Rua X, 100, Santos”). Verifique a internet e se as fontes “Endereços (Nominatim/OSM)” e “Endereços (Photon)” estão ligadas em ⚙.</p></details>
+<details><summary>A consulta diz que não encontrou feições</summary><p>A consulta só olha camadas <b>ligadas</b> e visíveis. Para saber tudo de um ponto, use a 🗂 Ficha da área.</p></details>
+<details><summary>A rota não é calculada</summary><p>O serviço de rotas precisa de internet e pode estar momentaneamente indisponível. Tente de novo em alguns minutos, ou mova levemente os pontos para uma via.</p></details>
+<details><summary>O PDF saiu cortado ou sem cores</summary><p>Na janela de impressão, escolha o mesmo tamanho de papel definido no WebGIS, margens “Nenhuma” ou “Padrão” e ative “Gráficos de plano de fundo”. Espere o mapa carregar antes de confirmar.</p></details>
+<details><summary>O Shapefile não carrega em Minhas camadas</summary><p>Ele precisa estar em um <b>.zip</b> com .shp, .shx, .dbf e .prj, com até 50 MB. Sem o .prj, o sistema assume coordenadas geográficas.</p></details>
+<details><summary>O KML/KMZ carregou com menos feições do que eu esperava</summary><p>Confira as condições da etapa “Filtrar feições” na janela Carregar. Depois de carregada, a camada ainda pode ser filtrada pelo botão ⛃.</p></details>
+<details><summary>Mudei as cores e elas sumiram</summary><p>As cores escolhidas em 🎨 valem só na página aberta. Para guardar, copie o link em 🔗 Compartilhar antes de fechar e abra esse link depois.</p></details>
+<details><summary>O link compartilhado não abre na máquina do colega</summary><p>Se você abriu o sistema de uma cópia local, o link aponta para o caminho no seu computador. Use o endereço publicado do sistema (veja a <a href="#s10">seção 10</a>).</p></details>
+</section>
+
+<!-- 18 -->
+<section id="s18">
+<h2><span class="n">18</span>Atualizar os dados (equipe técnica)</h2>
+<h3>Troca rápida, só na sessão</h3>
+<p>☰ Camadas › ⓘ Saiba mais › <b>Substituir dados…</b> e selecione o novo arquivo. Vale até fechar a página.</p>
+<h3>Alteração definitiva</h3>
+<p>O sistema inteiro está em um único arquivo, o <code>index.html</code>, com bibliotecas e dados embutidos. Para mudanças permanentes, edite esse arquivo e publique a nova versão:</p>
+<table>
+<tr><th>O que mudar</th><th>Onde, no <code>index.html</code></th></tr>
+<tr><td>Camadas (nome, arquivo, ordem)</td><td><code>LAYER_DEFS</code></td></tr>
+<tr><td>Cores dos grupos e dos rótulos</td><td><code>GROUPS</code> (campos <code>cor</code>, <code>pal</code> e <code>lbl</code>)</td></tr>
+<tr><td>Traço, preenchimento e zoom de cada nível</td><td><code>LVL</code></td></tr>
+<tr><td>Mapas de fundo</td><td><code>BASEMAPS</code></td></tr>
+</table>
+<p class="muted">Bibliotecas: Leaflet 1.9, Leaflet-Geoman, Turf, proj4, shpjs, togeojson, shp-write e topojson-client.</p>
+</section>
+
+<!-- 19 -->
+<section id="s19">
+<h2><span class="n">19</span>Glossário</h2>
+<table>
+<tr><th>Termo</th><th>Significado</th></tr>
+<tr><td>CPA / CPI / CPC</td><td>Comandos de Policiamento de Área (capital/metropolitana), do Interior e da Capital — o nível “Comando Territorial”</td></tr>
+<tr><td>BPM/M, BPM/I</td><td>Batalhão de Polícia Militar Metropolitano / do Interior</td></tr>
+<tr><td>CPAmb, BPAmb</td><td>Comando e Batalhão de Policiamento Ambiental</td></tr>
+<tr><td>BPRv</td><td>Batalhão de Polícia Rodoviária</td></tr>
+<tr><td>CB, GB, SGB</td><td>Corpo de Bombeiros, Grupamento e SubGrupamento de Bombeiros</td></tr>
+<tr><td>CPTran</td><td>Comando de Policiamento de Trânsito</td></tr>
+<tr><td>Feição</td><td>Cada polígono (área) de uma camada, com seus atributos</td></tr>
+<tr><td>Buffer</td><td>Área a uma certa distância em volta de um ponto ou feição</td></tr>
+<tr><td>SIRGAS 2000</td><td>Sistema de referência geodésico oficial do Brasil (EPSG 4674)</td></tr>
+<tr><td>UTM 23S</td><td>Projeção em metros usada no estado de São Paulo (fuso 23 Sul)</td></tr>
+<tr><td>GMS</td><td>Graus, minutos e segundos</td></tr>
+<tr><td>GeoJSON, KML, GPX, SHP</td><td>Formatos de dados geográficos: web, Google Earth, GPS e QGIS/ArcGIS</td></tr>
+<tr><td>WMS</td><td>Serviço que fornece mapas prontos (imagens) pela internet</td></tr>
+<tr><td>Open Location Code</td><td>Código curto de localização (Plus Code) aceito pelo Google Maps</td></tr>
+<tr><td>Zoom</td><td>Nível de aproximação do mapa (6 ≈ estado inteiro; 16 ≈ rua)</td></tr>
+</table>
+</section>
+
+</main>
+</div>
+<footer>WebGIS PMESP · Manual de uso · Protótipo inspirado no GeoSampa 2.0 · Dados: BASES SHP 2 (PMESP) e IBGE</footer>
+</body>
+</html>
