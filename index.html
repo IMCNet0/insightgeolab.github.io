@@ -6408,7 +6408,7 @@ function layerInfo(id){
   <div class="row"><label>Aparece a partir do zoom <input type="number" id="li-minz" min="0" max="20" value="${d.minZoom}" style="width:60px"></label></div>`);
   const mb=$('#modal-body');
   mb.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>exportFC(L_.data,b.dataset.x,id));
-  $('#li-replace').onclick=()=>pickFile(async f=>{const fc=await readGeoFile(f);if(!fc.features.length)throw new Error('arquivo sem feições');colorize(fc,d);L_.data=fc;L_.replaced=true;L_.filter=null;const keys=Object.keys(fc.features[0].properties||{});if(d.labelField&&!keys.includes(d.labelField)){d.labelField=keys.find(k=>/nome|name|unidade|sigla|codigo/i.test(k))||null;}buildLayer(id);L_.on=true;refreshVisibility(id);map.fitBounds(L_.gj.getBounds());updateBanner();toast(`${d.nome}: ${fc.features.length} feições carregadas.`);layerInfo(id);if(currentRight)renderRight(currentRight);});
+  
   $('#li-label').onchange=e=>{d.labelField=e.target.value==='(nenhum)'?null:e.target.value;buildLayer(id);};
   $('#li-minz').onchange=e=>{d.minZoom=+e.target.value;refreshVisibility(id);};
 }
