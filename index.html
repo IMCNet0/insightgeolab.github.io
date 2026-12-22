@@ -6142,7 +6142,7 @@ function renderRight(p){
     body.querySelectorAll('[data-mysym]').forEach(b=>b.onclick=()=>symbologyDialog(S.myLayers[+b.dataset.mysym]));
     body.querySelectorAll('[data-myx]').forEach(b=>b.onclick=()=>{const m=S.myLayers[+b.dataset.myx];exportFC(m.data,'geojson',m.nome.replace(/\W+/g,'_'));});
     body.querySelectorAll('[data-myrm]').forEach(b=>b.onclick=()=>{const m=S.myLayers.splice(+b.dataset.myrm,1)[0];map.removeLayer(m.layer);renderRight('layers');});
-    $('#add-file').onclick=()=>pickFile(async f=>{const fc=await readGeoFile(f);addMyLayer(f.name,fc);});
+        $('#add-file').onclick=()=>pickFile(async f=>{const fc=await readGeoFile(f);if(/\.km[lz]$/i.test(f.name))importDialog(f.name,fc);else addMyLayer(f.name,fc);});
     $('#add-wms').onclick=addWMS;
     $('#lyr-off').onclick=()=>{Object.keys(S.layers).forEach(id=>{S.layers[id].on=false;refreshVisibility(id);});updateHash();renderRight('layers');};
     $('#lyr-reset').onclick=()=>{Object.keys(S.layers).forEach(id=>{const L_=S.layers[id];L_.on=DEFAULT_ON.includes(id);L_.opacity=1;L_.filter=null;if(L_.gj||L_.on)buildLayer(id);});updateHash();renderRight('layers');};
@@ -6190,6 +6190,74 @@ function addMyLayer(nome,fc){
   if(m.layer.getBounds().isValid())map.fitBounds(m.layer.getBounds());
   toast(`${nome}: ${fc.features.length} feições carregadas.`);renderRight('layers');
 }
+// ---------------------------------------------------------------- Importação de KML/KMZ com escolha de dados
+// O Google Earth e o ArcGIS costumam gravar os atributos numa tabela HTML dentro de "description": aqui cada linha vira um campo.
+function extrairTabela(fc){
+  const dp=new DOMParser();let achou=false;
+  fc.features.forEach(f=>{
+    const p=f.properties=f.properties||{},d=p.description&&p.description.value||p.description;
+    if(typeof d!=='string'||!/<tr/i.test(d))return;
+    dp.parseFromString(d,'text/html').querySelectorAll('tr').forEach(tr=>{
+      if(tr.children.length!==2||tr.querySelector('table'))return;
+      const k=tr.children[0].textContent.trim(),v=tr.children[1].textContent.trim();
+      if(k&&!(k in p)){p[k]=v;achou=true;}
+    });
+  });
+  return achou;
+}
+function importDialog(nome,fc){
+  if(!fc.features.length)throw new Error('arquivo sem feições');
+  const tabela=extrairTabela(fc),total=fc.features.length;
+  const tecnico=k=>/^(style(Url|Hash|MapHash)|stroke.*|fill.*|icon.*|label-.*|visibility|shape|objectid|(st_|shape[._]?)(area|length|leng).*)$/i.test(k)||(tabela&&k==='description');
+  const campos=[...new Set(fc.features.flatMap(f=>Object.keys(f.properties||{})))].sort((a,b)=>tecnico(a)-tecnico(b));
+  const manter=new Set(campos.filter(k=>!tecnico(k))),f={mode:'all',conds:[]},cache={};
+  const valores=k=>cache[k]||(cache[k]=[...new Set(fc.features.map(x=>x.properties[k]).filter(v=>v!=null&&v!=='').map(v=>typeof v==='object'?JSON.stringify(v):String(v)))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true})));
+  const ops=[['eq','igual a'],['ne','diferente de'],['gt','maior que'],['ge','maior ou igual a'],['lt','menor que'],['le','menor ou igual a'],['between','entre'],['nulo','é nulo']];
+  // número com vírgula decimal vira número; texto é comparado sem acento e sem diferenciar maiúsculas
+  const val=v=>typeof v==='string'?(/^-?[\d.]*\d,\d+$/.test(v.trim())?+v.trim().replace(/\./g,'').replace(',','.'):norm(v.trim())):v;
+  const atende=(p,c)=>{
+    const a=val(p[c.field]);
+    if((c.op==='eq'||c.op==='ne')&&c.v.includes('*'))return a!=null&&wildcardRe(norm(c.v.trim())).test(String(a))===(c.op==='eq');
+    return testCond({x:a},{field:'x',op:c.op,v:val(c.v),v2:val(c.v2)});
+  };
+  const filtradas=()=>{
+    const cs=f.conds.filter(c=>c.op==='nulo'||(c.v.trim()!==''&&(c.op!=='between'||c.v2.trim()!=='')));
+    if(!cs.length)return fc.features;
+    return fc.features.filter(x=>f.mode==='any'?cs.some(c=>atende(x.properties,c)):cs.every(c=>atende(x.properties,c)));
+  };
+  const contar=()=>{
+    const n=filtradas().length;
+    $('#im-count').textContent=`${fmtNum(n)} de ${fmtNum(total)} feições e ${manter.size} de ${campos.length} atributos serão carregados.`;
+    $('#im-ok').disabled=!n;
+  };
+  function render(){
+    openModal('Carregar · '+nome,`<h4>1. Filtrar feições (opcional)</h4>
+    ${f.conds.length>1?'<div class="row">Carregar feições que atendem a <select id="im-mode"><option value="all">todas</option><option value="any">alguma</option></select> das condições:</div>':''}
+    <div>${f.conds.map((c,i)=>`<div class="filter-cond" data-ic="${i}"><select data-k="field" style="max-width:220px">${campos.map(x=>`<option value="${esc(x)}" ${x===c.field?'selected':''}>${esc(x)}</option>`).join('')}</select><select data-k="op" style="max-width:150px">${ops.map(o=>`<option value="${o[0]}" ${o[0]===c.op?'selected':''}>${o[1]}</option>`).join('')}</select>${c.op==='nulo'?'':`<input data-k="v" value="${esc(c.v)}" list="im-vals-${i}" placeholder="valor" style="max-width:220px"><datalist id="im-vals-${i}">${valores(c.field).slice(0,1000).map(v=>`<option value="${esc(v.slice(0,200))}">`).join('')}</datalist>`}${c.op==='between'?`<input data-k="v2" value="${esc(c.v2)}" placeholder="até">`:''}<button class="mini" data-irm="${i}" title="Remover condição">×</button></div>`).join('')}</div>
+    <div class="row"><button class="btn" id="im-add">+ Condição</button></div>
+    <div class="muted">Use <code>*</code> para qualquer sequência. Ex.: <code>Jardim*</code>.</div>
+    <h4>2. Escolher atributos</h4>
+    <div class="row"><button class="btn" id="im-all">Marcar todos</button><button class="btn" id="im-none">Desmarcar todos</button></div>
+    <table class="attr"><tr><th></th><th>Atributo</th><th>Exemplo</th><th>Valores distintos</th></tr>${campos.map((k,i)=>`<tr><td><input type="checkbox" id="im-c${i}" data-im="${i}" ${manter.has(k)?'checked':''}></td><td><label for="im-c${i}">${esc(k)}</label></td><td>${esc((valores(k)[0]||'—').slice(0,60))}</td><td>${fmtNum(valores(k).length)}</td></tr>`).join('')}</table>
+    <div class="row" style="position:sticky;bottom:-10px;background:#fff;padding:8px 0;border-top:1px solid var(--line)"><button class="btn primary" id="im-ok">Carregar</button><button class="btn" id="im-cancel">Cancelar</button><span id="im-count" class="muted"></span></div>`);
+    const mb=$('#modal-body');
+    if($('#im-mode')){$('#im-mode').value=f.mode;$('#im-mode').onchange=e=>{f.mode=e.target.value;contar();};}
+    mb.querySelectorAll('[data-ic] [data-k]').forEach(inp=>{const c=f.conds[+inp.parentNode.dataset.ic],k=inp.dataset.k;inp[k==='v'||k==='v2'?'oninput':'onchange']=()=>{c[k]=inp.value;if(k==='field')c.v=c.v2='';if(k==='field'||k==='op')render();else contar();};});
+    mb.querySelectorAll('[data-irm]').forEach(b=>b.onclick=()=>{f.conds.splice(+b.dataset.irm,1);render();});
+    mb.querySelectorAll('[data-im]').forEach(c=>c.onchange=()=>{const k=campos[+c.dataset.im];c.checked?manter.add(k):manter.delete(k);contar();});
+    const marcar=on=>{campos.forEach(k=>on?manter.add(k):manter.delete(k));mb.querySelectorAll('[data-im]').forEach(c=>c.checked=on);contar();};
+    $('#im-all').onclick=()=>marcar(true);$('#im-none').onclick=()=>marcar(false);
+    $('#im-add').onclick=()=>{f.conds.push({field:campos[0],op:'eq',v:'',v2:''});render();};
+    $('#im-cancel').onclick=closeModal;
+    $('#im-ok').onclick=()=>{
+      const feats=filtradas().map(x=>({type:'Feature',geometry:x.geometry,properties:Object.fromEntries(Object.entries(x.properties).filter(([k])=>manter.has(k)))}));
+      closeModal();addMyLayer(nome,turf.featureCollection(feats));
+    };
+    contar();
+  }
+  render();
+}
+
 function symbologyDialog(m){
   const st=m.style;const fields=[...new Set(m.data.features.flatMap(f=>Object.keys(f.properties||{})))];
   const opt=(v,cur)=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(v||'(nenhum)')}</option>`;
